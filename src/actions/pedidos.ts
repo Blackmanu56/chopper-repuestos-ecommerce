@@ -187,7 +187,7 @@ async function verifyStaff(
 
 /**
  * Elimina un comprobante temporal si el pedido falló antes de confirmarse,
- * ejecutando rollback compensatorio en Supabase Storage y limpieza de archivos locales residuales.
+ * ejecutando rollback compensatorio en Cloudflare R2 y limpieza de archivos locales residuales.
  */
 export async function limpiarComprobanteHuerfanoAction(
   comprobanteUrl?: string | null
@@ -201,7 +201,7 @@ export async function limpiarComprobanteHuerfanoAction(
       return { success: false };
     }
 
-    // Rollback en Supabase Storage
+    // Rollback en Cloudflare R2
     await rollbackReceiptUpload(`pedidos/${basename}`);
 
     // Limpieza preventiva si quedara algún archivo residual en disco
@@ -1756,7 +1756,7 @@ export async function getStaffPreparadoresAction(_ignoredUserId?: number): Promi
 
 /**
  * Sube el archivo de comprobante de transferencia durante el checkout validando tamaño, extensión y contenido binario real,
- * persistiendo directamente en el bucket privado comprobantes-chopper de Supabase Storage.
+ * persistiendo directamente en el bucket privado comprobantes-chopper de Cloudflare R2.
  */
 export async function subirComprobanteDirectoAction(
   formData: FormData
@@ -1790,12 +1790,12 @@ export async function subirComprobanteDirectoAction(
       };
     }
 
-    // Subida directa a Supabase Storage (bucket privado 'comprobantes-chopper')
+    // Subida directa a Cloudflare R2 (bucket privado 'comprobantes-chopper')
     const uploadRes = await uploadReceiptImage(validation.buffer, file?.name);
     if (!uploadRes.success || !uploadRes.objectPath) {
       return {
         success: false,
-        error: uploadRes.error || "No se pudo subir el comprobante a Supabase Storage.",
+        error: uploadRes.error || "No se pudo subir el comprobante a Cloudflare R2.",
       };
     }
 
@@ -1808,7 +1808,7 @@ export async function subirComprobanteDirectoAction(
 
 /**
  * Sube el comprobante de transferencia y lo asocia al pedido verificando sesión, propiedad del pedido y contenido del archivo.
- * Incluye rollback compensatorio en Supabase Storage si la actualización en PostgreSQL fallase.
+ * Incluye rollback compensatorio en Cloudflare R2 si la actualización en PostgreSQL fallase.
  */
 export async function subirComprobantePedidoAction(
   pedidoNumero: number,
@@ -1886,12 +1886,12 @@ export async function subirComprobantePedidoAction(
       };
     }
 
-    // Subida directa a Supabase Storage (bucket privado 'comprobantes-chopper')
+    // Subida directa a Cloudflare R2 (bucket privado 'comprobantes-chopper')
     const uploadRes = await uploadReceiptImage(validation.buffer, file?.name);
     if (!uploadRes.success || !uploadRes.objectPath) {
       return {
         success: false,
-        error: uploadRes.error || "No se pudo subir el comprobante a Supabase Storage.",
+        error: uploadRes.error || "No se pudo subir el comprobante a Cloudflare R2.",
       };
     }
 
@@ -1906,7 +1906,7 @@ export async function subirComprobantePedidoAction(
         },
       });
     } catch (dbError) {
-      // Rollback compensatorio inmediato en Supabase Storage
+      // Rollback compensatorio inmediato en Cloudflare R2
       console.warn("Fallo en actualización de base de datos; ejecutando rollback en Storage:", dbError);
       await rollbackReceiptUpload(comprobanteUrl);
       throw dbError;

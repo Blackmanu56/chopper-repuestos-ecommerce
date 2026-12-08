@@ -24,11 +24,6 @@ export async function GET(
     const sgiPath = path.join(SGI_DIR, safeFile);
     try {
       const data = await fs.readFile(sgiPath);
-      // Auto-sincronizar para futuros accesos estáticos directos
-      try {
-        await fs.mkdir(ECOMMERCE_DIR, { recursive: true });
-        await fs.writeFile(localPath, data);
-      } catch {}
       return returnImageResponse(safeFile, data);
     } catch {}
 

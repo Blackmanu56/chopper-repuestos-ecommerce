@@ -110,7 +110,7 @@ export async function GET(
       }
     }
 
-    // 2. Recuperar el archivo: primero desde Supabase Storage (bucket privado 'comprobantes-chopper')
+    // 2. Recuperar el archivo: primero desde Cloudflare R2 (bucket privado 'comprobantes-chopper')
     let fileBuffer: Buffer | null = null;
     let contentType = "application/octet-stream";
 
@@ -121,7 +121,7 @@ export async function GET(
         contentType = storageRes.contentType;
       }
     } else {
-      // Fallback a almacenamiento local para archivos legacy no migrados
+        // Fallback a almacenamiento local para archivos legacy aún no migrados
       const targetPath = path.join(UPLOADS_DIR, safeFile);
       try {
         fileBuffer = await fs.readFile(targetPath);

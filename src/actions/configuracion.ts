@@ -1,12 +1,10 @@
 "use server";
 
-import { uploadCatalogImage } from "@/lib/storage-service";
+import { uploadCatalogImage, uploadStoreMediaImage } from "@/lib/storage-service";
 
 import { cache } from "react";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
-import fs from "fs/promises";
-import path from "path";
 import { requireStaffSession, StaffRole } from "@/lib/session";
 import { validateUploadedFile } from "@/lib/uploadValidation";
 import { parseProductMetadata, serializeProductMetadata } from "@/lib/productMetadata";
@@ -181,14 +179,12 @@ export async function uploadLogoAction(
       return { success: false, error: validation.error || "Archivo de logo no válido." };
     }
 
-    const brandingDir = path.join(process.cwd(), "public", "uploads", "branding");
-    await fs.mkdir(brandingDir, { recursive: true });
+    const storageRes = await uploadStoreMediaImage(validation.buffer, "branding", file?.name);
+    if (!storageRes.success || !storageRes.url) {
+      return { success: false, error: storageRes.error || "Error al subir el logo a Cloudflare R2." };
+    }
 
-    const filename = `logo-${Date.now()}${validation.ext}`;
-    const filePath = path.join(brandingDir, filename);
-    await fs.writeFile(filePath, validation.buffer);
-
-    const logoUrl = `/uploads/branding/${filename}`;
+    const logoUrl = storageRes.url;
 
     await prisma.configuracionEcommerce.upsert({
       where: { clave: "logo_url" },
@@ -238,20 +234,20 @@ export async function uploadMediaAction(
     if (safeFolder === "productos" || safeFolder === "combos") {
       const storageRes = await uploadCatalogImage(validation.buffer, safeFolder);
       if (!storageRes.success || !storageRes.url) {
-        return { success: false, error: storageRes.error || "Error al subir imagen de catálogo a Supabase Storage." };
+        return { success: false, error: storageRes.error || "Error al subir imagen de catálogo a Cloudflare R2." };
       }
       return { success: true, url: storageRes.url };
     }
 
-    const targetDir = path.join(process.cwd(), "public", "uploads", safeFolder);
-    await fs.mkdir(targetDir, { recursive: true });
-
-    const filename = `${safeFolder}-${Date.now()}-${Math.floor(Math.random() * 1000)}${validation.ext}`;
-    const filePath = path.join(targetDir, filename);
-    await fs.writeFile(filePath, validation.buffer);
-
-    const url = `/uploads/${safeFolder}/${filename}`;
-    return { success: true, url };
+    const storageRes = await uploadStoreMediaImage(
+      validation.buffer,
+      safeFolder as "branding" | "marcas" | "banners",
+      file?.name
+    );
+    if (!storageRes.success || !storageRes.url) {
+      return { success: false, error: storageRes.error || "Error al subir la imagen a Cloudflare R2." };
+    }
+    return { success: true, url: storageRes.url };
   } catch (error) {
     console.error("Error al subir archivo de media:", error);
     return { success: false, error: "Error al guardar el archivo." };
@@ -1211,4 +1207,3 @@ export async function editarMotoCatalogoAction(
     return { success: false, error: "No se pudo actualizar el modelo en el catálogo." };
   }
 }
-

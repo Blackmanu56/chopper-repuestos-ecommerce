@@ -5,6 +5,7 @@ import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } fro
 export const R2_CATALOG_PREFIX = "catalogo-chopper";
 export const R2_PROFILES_PREFIX = "perfiles-chopper";
 export const R2_RECEIPTS_PREFIX = "comprobantes-chopper";
+export const R2_MEDIA_PREFIX = "media-chopper";
 export const MAX_CATALOG_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 export const MAX_RECEIPT_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -229,6 +230,44 @@ export async function uploadCatalogImage(
   const objectPath = `${folder}/${uniqueId}`;
 
   return putObjectToR2(R2_CATALOG_PREFIX, objectPath, formatValidation.mime, buffer);
+}
+
+/**
+ * Sube imágenes públicas de la tienda (logo, marcas y banners) a R2.
+ * Estas imágenes no deben escribirse en el filesystem local del despliegue.
+ */
+export async function uploadStoreMediaImage(
+  fileOrBuffer: File | Buffer,
+  folder: "branding" | "marcas" | "banners",
+  _originalFilename?: string
+): Promise<UploadCatalogResult> {
+  const buffer = await toBuffer(fileOrBuffer);
+  if (!buffer) {
+    return { success: false, error: "El archivo proporcionado no es válido." };
+  }
+
+  if (buffer.length === 0) {
+    return { success: false, error: "El archivo está vacío (0 bytes)." };
+  }
+
+  if (buffer.length > MAX_CATALOG_FILE_SIZE) {
+    return {
+      success: false,
+      error: `El archivo supera el límite máximo permitido de 5 MB (tamaño: ${(buffer.length / (1024 * 1024)).toFixed(2)} MB).`,
+    };
+  }
+
+  const validation = detectReceiptMagicBytes(buffer);
+  if (!validation.valid || !validation.ext || !validation.mime || validation.ext === "pdf") {
+    return {
+      success: false,
+      error: "Formato de imagen no permitido. Solo se aceptan JPEG, PNG, WebP o SVG genuinos.",
+    };
+  }
+
+  const uniqueId = `${folder}-${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${validation.ext}`;
+  const objectPath = `${folder}/${uniqueId}`;
+  return putObjectToR2(R2_MEDIA_PREFIX, objectPath, validation.mime, buffer);
 }
 
 /**
