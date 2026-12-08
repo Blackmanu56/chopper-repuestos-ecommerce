@@ -6,6 +6,7 @@ export const R2_CATALOG_PREFIX = "catalogo-chopper";
 export const R2_PROFILES_PREFIX = "perfiles-chopper";
 export const R2_RECEIPTS_PREFIX = "comprobantes-chopper";
 export const R2_MEDIA_PREFIX = "media-chopper";
+export const R2_INVOICES_PREFIX = "facturas-chopper";
 export const MAX_CATALOG_FILE_SIZE = 5 * 1024 * 1024; // 5 MB
 export const MAX_RECEIPT_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
@@ -470,6 +471,22 @@ export async function uploadReceiptImage(
     filename,
     internalUrl: `/api/comprobantes/${filename}`,
   };
+}
+
+/**
+ * Persiste el comprobante de compra PDF generado por el e-commerce en R2.
+ * Se conserva una ruta estable por número de pedido para evitar duplicados.
+ */
+export async function uploadInvoicePdf(
+  buffer: Buffer,
+  orderNumber: number
+): Promise<UploadCatalogResult> {
+  if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+    return { success: false, error: "El PDF de la factura está vacío o no es válido." };
+  }
+
+  const objectPath = `pedidos/Comprobante-Compra-ORD-${orderNumber}.pdf`;
+  return putObjectToR2(R2_INVOICES_PREFIX, objectPath, "application/pdf", buffer);
 }
 
 /**

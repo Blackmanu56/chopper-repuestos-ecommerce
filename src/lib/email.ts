@@ -1,6 +1,7 @@
 import nodemailer, { SendMailOptions } from "nodemailer";
 import { prisma } from "@/lib/prisma";
 import { generarComprobantePdfPorPedidoId, buildComprobantePdf } from "@/lib/comprobantePdf";
+import { uploadInvoicePdf } from "@/lib/storage-service";
 
 export type EmailEventoPedido =
   | "PEDIDO_CREADO"
@@ -898,6 +899,10 @@ export async function enviarEmailPedidoEvento(params: {
         }
 
         if (pdfBuffer && Buffer.isBuffer(pdfBuffer) && pdfBuffer.length > 0) {
+          const storageResult = await uploadInvoicePdf(pdfBuffer, pedido.numero);
+          if (!storageResult.success) {
+            console.error(`[COMPROBANTE_PDF] No se pudo guardar en Cloudflare R2 el pedido #${pedido.numero}: ${storageResult.error}`);
+          }
           adjuntosFinales.push({
             filename: `Comprobante-Compra-ORD-${pedido.numero}.pdf`,
             content: pdfBuffer,
