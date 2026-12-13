@@ -750,12 +750,12 @@ export default function PanelPage() {
 
       if (res.success) {
         showFeedback("success", `Pedido #${pedidoId} actualizado a ${nuevoEstado.replace(/_/g, " ")}`);
-        await registrarAuditoriaAction(
+        void registrarAuditoriaAction(
           user.nombreCompleto || "Administrador",
           `Actualizó estado de orden #${pedidoId} a ${nuevoEstado}`,
           "Pedidos Online",
           notas || `Estado actualizado con éxito`
-        );
+        ).catch((error) => console.error("Error al registrar auditoría de estado de pedido:", error));
         loadPedidosData(true);
         triggerNotifRefresh();
         if (selectedPedido && selectedPedido.id === pedidoId && res.pedido) {
@@ -2143,12 +2143,12 @@ export default function PanelPage() {
         setSelectedEntregaPedido(res.pedido);
         setPagoEfectivoCobrado(true);
         showFeedback("success", `Cobro de ${formatPrice(selectedEntregaPedido.total)} registrado para #ORD-${selectedEntregaPedido.numero}`);
-        await registrarAuditoriaAction(
+        void registrarAuditoriaAction(
           user.nombreCompleto || "Personal de Ventas",
           `Registró cobro en mostrador de orden #${selectedEntregaPedido.numero} por ${formatPrice(selectedEntregaPedido.total)}`,
           "Entregas",
           `DNI presentado: ${dniIngresado}`
-        );
+        ).catch((error) => console.error("Error al registrar auditoría de cobro en mostrador:", error));
         loadPedidosData(true);
         triggerNotifRefresh();
       } else {
@@ -2180,12 +2180,12 @@ export default function PanelPage() {
           setSelectedEntregaPedido(res.pedido);
           setCobroSuccess(`Pago por transferencia acreditado con éxito. Ya podés procesar la entrega o despacho.`);
         }
-        await registrarAuditoriaAction(
+        void registrarAuditoriaAction(
           user.nombreCompleto || "Personal de Ventas",
           `Acreditó pago por transferencia de orden #${res.pedido.numero} por ${formatPrice(res.pedido.total)}`,
           "Ventas",
           notasAprobacion || "Aprobación de transferencia bancaria"
-        );
+        ).catch((error) => console.error("Error al registrar auditoría de aprobación de pago:", error));
         loadPedidosData(true);
         triggerNotifRefresh();
       } else {

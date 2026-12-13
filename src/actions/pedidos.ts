@@ -1662,11 +1662,8 @@ export async function actualizarEstadoPedidoAction(
         if (estadoResult === "CONFIRMADO") {
           // En efectivo en mostrador, el cobro real se registra al retirar; no anunciar pago confirmado antes de tiempo
           if (p.metodoPago !== "EFECTIVO_LOCAL") {
-            try {
-              await enviarEmailPedidoEvento({ pedido: p, evento: "TRANSFERENCIA_APROBADA" });
-            } catch (e) {
-              console.error("Error email CONFIRMADO:", e);
-            }
+            enviarEmailPedidoEvento({ pedido: p, evento: "TRANSFERENCIA_APROBADA" })
+              .catch((e) => console.error("Error email CONFIRMADO:", e));
           }
           crearNotificacionStaffInternal({
             tipo: "PEDIDO_CONFIRMADO_ARMAR",
@@ -2498,8 +2495,7 @@ export async function registrarCobroEfectivoAction(
     });
 
     if (updated) {
-      try {
-        await enviarEmailPedidoEvento({
+      enviarEmailPedidoEvento({
           pedido: {
             id: updated.id,
             numero: updated.numero,
@@ -2514,10 +2510,9 @@ export async function registrarCobroEfectivoAction(
             items: updated.items,
           },
           evento: "TRANSFERENCIA_APROBADA",
-        });
-      } catch (err) {
+        }).catch((err) => {
         console.error("Error al disparar correo de cobro efectivo en mostrador:", err);
-      }
+        });
     }
 
     try {
@@ -2598,8 +2593,7 @@ export async function aprobarPagoTransferenciaAction(
       include: { items: true },
     });
 
-    try {
-      await enviarEmailPedidoEvento({
+    enviarEmailPedidoEvento({
         pedido: {
           id: updated.id,
           numero: updated.numero,
@@ -2614,10 +2608,9 @@ export async function aprobarPagoTransferenciaAction(
           items: updated.items,
         },
         evento: "TRANSFERENCIA_APROBADA",
+      }).catch((emailErr) => {
+        console.error("Error al enviar email de transferencia aprobada:", emailErr);
       });
-    } catch (emailErr) {
-      console.error("Error al enviar email de transferencia aprobada:", emailErr);
-    }
 
     try {
       revalidatePath("/panel");
